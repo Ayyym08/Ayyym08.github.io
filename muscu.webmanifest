@@ -1,0 +1,23 @@
+{
+  "name": "Muscu",
+  "short_name": "Muscu",
+  "start_url": "./muscu.html",
+  "scope": "./muscu",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#ffffff",
+  "lang": "fr",
+  "icons": [
+    {
+      "src": "muscu-180.png",
+      "sizes": "180x180",
+      "type": "image/png"
+    },
+    {
+      "src": "muscu-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}

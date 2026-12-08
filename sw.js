@@ -1,5 +1,5 @@
 // Désactivation de Suivi muscu : remplace l'app installée par la page « plus disponible », même hors ligne.
-// Seules la page d'accueil du site (/ et /index.html) est concernée : une app placée dans un sous-dossier n'est pas touchée.
+// Seule la page d'accueil du site (/ et /index.html) est concernée : une app placée dans un sous-dossier n'est pas touchée.
 const CACHE = 'suivi-muscu-off';
 const PAGES = ['/', '/index.html'];
 
@@ -13,11 +13,8 @@ self.addEventListener('install', e => {
 
 self.addEventListener('activate', e => {
   e.waitUntil((async () => {
-    for (const k of await caches.keys()) if (k !== CACHE) await caches.delete(k);
+    for (const k of await caches.keys()) if (k !== CACHE && k.startsWith('suivi-muscu')) await caches.delete(k);
     await self.clients.claim();
-    for (const c of await self.clients.matchAll({ type: 'window' })) {
-      try { await c.navigate(c.url); } catch (err) {}
-    }
   })());
 });
 
