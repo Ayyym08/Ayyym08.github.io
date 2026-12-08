@@ -1,36 +1,31 @@
-// Suivi muscu : fonctionne sans réseau (la page est servie depuis le cache, puis mise à jour en arrière-plan)
-const CACHE = 'suivi-muscu-v2';
-const ASSETS = ['./', './index.html', './manifest.webmanifest', './icon-180.png', './icon-512.png'];
+// Désactivation de Suivi muscu : remplace l'app installée par la page « plus disponible », même hors ligne.
+// Seules la page d'accueil du site (/ et /index.html) est concernée : une app placée dans un sous-dossier n'est pas touchée.
+const CACHE = 'suivi-muscu-off';
+const PAGES = ['/', '/index.html'];
 
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS)).then(() => self.skipWaiting()));
-});
-
-self.addEventListener('activate', e => {
   e.waitUntil(
-    caches.keys()
-      .then(keys => Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k))))
-      .then(() => self.clients.claim())
+    caches.open(CACHE)
+      .then(c => c.add(new Request('./index.html', { cache: 'reload' })))
+      .then(() => self.skipWaiting())
   );
 });
 
+self.addEventListener('activate', e => {
+  e.waitUntil((async () => {
+    for (const k of await caches.keys()) if (k !== CACHE) await caches.delete(k);
+    await self.clients.claim();
+    for (const c of await self.clients.matchAll({ type: 'window' })) {
+      try { await c.navigate(c.url); } catch (err) {}
+    }
+  })());
+});
+
 self.addEventListener('fetch', e => {
-  const req = e.request;
-  if (req.method !== 'GET') return;
-  const url = new URL(req.url);
-  const sameOrigin = url.origin === self.location.origin;
-  const font = /^fonts\.(googleapis|gstatic)\.com$/.test(url.hostname);
-  if (!sameOrigin && !font) return;
+  const url = new URL(e.request.url);
+  if (e.request.mode !== 'navigate' || url.origin !== self.location.origin) return;
+  if (!PAGES.includes(url.pathname)) return;
   e.respondWith(
-    caches.open(CACHE).then(async cache => {
-      const cached = await cache.match(req, { ignoreSearch: sameOrigin }) ||
-        (req.mode === 'navigate' ? await cache.match('./index.html') : undefined);
-      const fresh = fetch(req).then(res => {
-        if (res && (res.ok || res.type === 'opaque')) cache.put(req, res.clone());
-        return res;
-      }).catch(() => cached);
-      if (cached) { e.waitUntil(fresh.catch(() => {})); return cached; }
-      return fresh;
-    })
+    caches.match('./index.html').then(r => r || fetch(e.request))
   );
 });
